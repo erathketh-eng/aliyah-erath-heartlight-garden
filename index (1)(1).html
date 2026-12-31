@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<meta name="theme-color" content="#351c2d" />
+<title>Aliyah & Erath — The Heartlight Garden</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #21151f; font-family: Inter, "Segoe UI", system-ui, sans-serif; }
+  canvas { display:block; width:100%; height:100%; touch-action:none; }
+  #hud { position:fixed; inset:14px 14px auto; z-index:5; display:flex; justify-content:space-between; align-items:flex-start; gap:10px; pointer-events:none; }
+  .panel { color:#fff6f0; background:rgba(40,21,34,.72); border:1px solid rgba(255,207,190,.3); border-radius:16px; padding:10px 14px; box-shadow:0 8px 24px #160b1680; backdrop-filter:blur(9px); font-size:13px; line-height:1.5; }
+  .panel strong { color:#ffc1ae; }
+  #stats { min-width:175px; }
+  #goalText { max-width:370px; }
+  #rose-tools { position:fixed; z-index:7; top:111px; right:15px; display:flex; flex-direction:column; align-items:flex-end; gap:7px; pointer-events:auto; }
+  .small-btn { border:1px solid rgba(255,214,201,.45); border-radius:999px; background:rgba(63,27,44,.88); color:#fff4ef; font-weight:750; padding:9px 13px; font-size:12px; box-shadow:0 5px 16px #180c1880; cursor:pointer; }
+  .small-btn:active { transform:scale(.97); }
+  #rose-count { color:#ffe0d7; font-size:11px; padding:5px 10px; border-radius:999px; background:#321c2bbd; }
+  .overlay { position:fixed; inset:0; display:flex; justify-content:center; align-items:center; padding:20px; z-index:20; background:radial-gradient(circle at 50% 42%, #5d3044b8, #170e19ed); backdrop-filter:blur(7px); }
+  .card { width:min(470px,100%); padding:29px 27px; border-radius:25px; text-align:center; color:#fff5ef; background:linear-gradient(155deg,rgba(73,35,54,.97),rgba(35,18,31,.98)); border:1px solid rgba(255,201,183,.4); box-shadow:0 22px 70px #10081099; }
+  .card h1 { font-size:clamp(26px,6vw,34px); line-height:1.1; margin-bottom:7px; color:#ffd0b6; text-shadow:0 2px 18px #f46d8b66; }
+  .subtitle { color:#ffabb7; font-weight:800; letter-spacing:.08em; text-transform:uppercase; font-size:11px; margin-bottom:17px; }
+  .card p { color:#f5ded7; line-height:1.55; font-size:14px; margin:10px 0 17px; }
+  .primary { border:0; border-radius:999px; padding:13px 27px; background:linear-gradient(135deg,#ff8298,#ffb16f); color:#32121d; font-weight:900; font-size:15px; cursor:pointer; box-shadow:0 8px 25px #fa819255; }
+  .primary:active { transform:translateY(1px) scale(.99); }
+  .hint { font-size:12px !important; opacity:.88; }
+  #toast { position:fixed; z-index:8; left:50%; bottom:24px; transform:translate(-50%,12px); opacity:0; pointer-events:none; color:#fff8ef; background:#321b2bd9; border:1px solid #ffc6b355; border-radius:999px; padding:10px 16px; font-size:13px; transition:.25s; white-space:nowrap; }
+  #toast.show { opacity:1; transform:translate(-50%,0); }
+  #joystick-zone { position:fixed; left:22px; bottom:22px; width:126px; height:126px; border-radius:50%; background:#fff0df20; border:2px solid #ffe2cd55; z-index:9; display:none; touch-action:none; }
+  #joystick-knob { position:absolute; left:50%; top:50%; width:52px; height:52px; margin:-26px; border-radius:50%; background:radial-gradient(circle at 35% 30%,#ffe2d0,#ff8199); box-shadow:0 4px 16px #160a18a0; pointer-events:none; }
+  @media (pointer:coarse), (max-width:850px) {
+    #joystick-zone { display:block; }
+    #hud { inset:9px 9px auto; gap:6px; }
+    .panel { padding:8px 10px; font-size:11px; border-radius:13px; }
+    #stats { min-width:135px; }
+    #goalText { max-width:48vw; }
+    #rose-tools { top:auto; bottom:23px; right:14px; }
+    .small-btn { font-size:11px; padding:8px 10px; }
+    #toast { bottom:160px; max-width:90vw; white-space:normal; text-align:center; }
+  }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div class="panel" id="stats">
+    <div><strong>Score:</strong> <span id="score-val">0</span></div>
+    <div><strong>Glowing petals:</strong> <span id="petal-val">0</span>/<span id="petal-total">18</span></div>
+    <div><strong>Erath caught:</strong> <span id="erath-val">No — catch him!</span></div>
+  </div>
+  <div class="panel" id="goalText"><strong>Garden quest:</strong> Gather every glowing petal, catch Erath the chick, then reach the golden clearing.</div>
+</div>
+<div id="rose-tools">
+  <button class="small-btn" id="add-roses">＋ Add 500 roses</button>
+  <div id="rose-count">🌹 0 roses in the field</div>
+</div>
+<div class="overlay" id="start-screen">
+  <div class="card">
+    <h1>Aliyah &amp; Erath</h1>
+    <div class="subtitle">The Heartlight Garden</div>
+    <p>Guide Aliyah the kitten through a garden overflowing with red roses, drifting cherry blossoms, a giant spider lily and a shimmering lake. Find the glowing petals, catch playful Erath, and reach the sunlit forest clearing.</p>
+    <p class="hint"><b>Desktop:</b> WASD or arrow keys to move<br><b>Touch:</b> use the joystick in the bottom-left corner</p>
+    <button class="primary" id="start-btn">Enter the Garden</button>
+  </div>
+</div>
+<div class="overlay" id="end-screen" style="display:none">
+  <div class="card">
+    <h1>Heartlight Reached!</h1>
+    <div class="subtitle">A garden adventure complete</div>
+    <p id="end-summary">Aliyah and Erath made it to the clearing together.</p>
+    <p style="font-size:19px;font-weight:850;color:#ffd0b6">Final score: <span id="final-score">0</span></p>
+    <button class="primary" id="replay-btn">Play Again</button>
+  </div>
+</div>
+<div id="joystick-zone"><div id="joystick-knob"></div></div>
+<div id="toast"></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js';
+
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const scoreEl = $('score-val'), petalEl = $('petal-val'), petalTotalEl = $('petal-total'), erathEl = $('erath-val');
+  const roseCountEl = $('rose-count'), toastEl = $('toast');
+  const WORLD = { minX:-34, maxX:34, minZ:-138, maxZ:26 };
+  const GOAL = new THREE.Vector3(0,0,-124);
+  const LAKE = { minX:-27, maxX:-4, minZ:-88, maxZ:-58 };
+  const pathPoints = [ [-2,20],[-2,12],[-4,4],[-2,-4],[3,-12],[6,-20],[4,-28],[-1,-36],[-5,-44],[-4,-52],[2,-60],[8,-68],[10,-76],[7,-84],[2,-92],[-2,-100],[0,-108],[0,-116],[0,-124] ];
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xf3a58d);
+  scene.fog = new THREE.FogExp2(0xf0a28b,0.0071);
+  const camera = new THREE.PerspectiveCamera(52,innerWidth/innerHeight,0.1,280);
+  // Keep the scene crisp while avoiding an expensive full-resolution render on phones.
+  const isMobile = matchMedia('(pointer:coarse), (max-width:850px)').matches;
+  const pixelRatioCap = isMobile ? 1.25 : 1.6;
+  const renderer = new THREE.WebGLRenderer({antialias:!isMobile,powerPreference:'high-performance',
+    alpha:false, stencil:false, depth:true});
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, pixelRatioCap));
+  // Real-time soft shadows are costly on mobile GPUs; keep them for desktop.
+  renderer.shadowMap.enabled = !isMobile;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  document.body.appendChild(renderer.domElement);
+
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(220,24,18),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{top:{value:new THREE.Color(0x564a85)},mid:{value:new THREE.Color(0xf18b83)},low:{value:new THREE.Color(0xffdda7)}},vertexShader:`varying vec3 vP; void main(){vec4 p=modelMatrix*vec4(position,1.0);vP=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,fragmentShader:`uniform vec3 top;uniform vec3 mid;uniform vec3 low;varying vec3 vP;void main(){float h=clamp(normalize(vP).y,0.0,1.0);vec3 c=mix(low,mid,smoothstep(0.0,0.37,h));c=mix(c,top,smoothstep(0.37,0.96,h));gl_FragColor=vec4(c,1.0);}`}));
+  scene.add(sky);
+  const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(17,32),new THREE.MeshBasicMaterial({color:0xfff0c2,fog:false}));
+  sunDisc.position.set(0,39,-157); scene.add(sunDisc);
+  scene.add(new THREE.HemisphereLight(0xffdec5,0x3e5938,1.0));
+  const sun = new THREE.DirectionalLight(0xffc18e,1.8); sun.position.set(30,58,-78); sun.castShadow=true; sun.shadow.mapSize.set(isMobile?512:1024,isMobile?512:1024); sun.shadow.camera.near=1; sun.shadow.camera.far=230; sun.shadow.camera.left=-76; sun.shadow.camera.right=76; sun.shadow.camera.top=76; sun.shadow.camera.bottom=-76; sun.shadow.bias=-0.0005; scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffc8d2,0.45); fill.position.set(-36,26,30); scene.add(fill);
+  const mat = (c,r=0.82,m=0.02,e=0x000000,ei=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,emissive:e,emissiveIntensity:ei});
+  const boxGeo = new THREE.BoxGeometry(1,1,1);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(100,200),mat(0x558a47,0.96)); ground.rotation.x=-Math.PI/2; ground.position.set(0,-0.04,-56); ground.receiveShadow=true; scene.add(ground);
+  const forestFloor = new THREE.Mesh(new THREE.PlaneGeometry(84,46),mat(0x284e2c,0.95)); forestFloor.rotation.x=-Math.PI/2; forestFloor.position.set(0,0.015,-122); forestFloor.receiveShadow=true; scene.add(forestFloor);
+
+  const pointDistance = (x,z,ax,az,bx,bz) => {
+    const dx=bx-ax,dz=bz-az,den=dx*dx+dz*dz;
+    const t=den ? THREE.MathUtils.clamp(((x-ax)*dx+(z-az)*dz)/den,0,1) : 0;
+    return Math.hypot(x-(ax+t*dx),z-(az+t*dz));
+  };
+  function isNearPath(x,z,r=2.7){
+    for(let i=0;i<pathPoints.length-1;i++) if(pointDistance(x,z,pathPoints[i][0],pathPoints[i][1],pathPoints[i+1][0],pathPoints[i+1][1])<r) return true;
+    return false;
+  }
+  function isInLake(x,z,pad=1.5){return x>LAKE.minX-pad&&x<LAKE.maxX+pad&&z>LAKE.minZ-pad&&z<LAKE.maxZ+pad;}
+  function blockedFlowerSpot(x,z){return Math.abs(x)>WORLD.maxX-1.0||z<WORLD.minZ+1||z>WORLD.maxZ-1||isNearPath(x,z,2.45)||isInLake(x,z,1.3);}
+
+  // The winding path is intentionally open and easy to follow.
+  const stoneMat=mat(0xd6c3b2,0.87), mossMat=mat(0x879d74,0.9);
+  pathPoints.forEach(([x,z],i)=>{const s=new THREE.Mesh(boxGeo,i%3===0?mossMat:stoneMat);s.scale.set(3.6+(i%2)*.4,.17,3.15);s.position.set(x,.04,z);s.receiveShadow=true;s.castShadow=true;scene.add(s);});
+
+  // Lake and stone edge.
+  const lakeBed=new THREE.Mesh(new THREE.BoxGeometry(24,.28,31),mat(0x28566a,.7)); lakeBed.position.set(-15.5,-.07,-73); lakeBed.receiveShadow=true; scene.add(lakeBed);
+  const water=new THREE.Mesh(new THREE.PlaneGeometry(23.2,30.2),new THREE.MeshPhysicalMaterial({color:0x6bd0e4,emissive:0x194b60,emissiveIntensity:.25,roughness:.1,metalness:.28,transparent:true,opacity:.82,side:THREE.DoubleSide})); water.rotation.x=-Math.PI/2; water.position.set(-15.5,.14,-73); scene.add(water);
+  const shoreMat=mat(0xb9a391,.88);
+  for(let x=-27;x<=-4;x+=2){for(const z of [LAKE.minZ,LAKE.maxZ]){const b=new THREE.Mesh(boxGeo,shoreMat);b.scale.set(2.0,.42,1.35);b.position.set(x,.14,z);b.castShadow=true;scene.add(b);}}
+  for(let z=-88;z<=-58;z+=2){for(const x of [LAKE.minX,LAKE.maxX]){const b=new THREE.Mesh(boxGeo,shoreMat);b.scale.set(1.35,.42,2.0);b.position.set(x,.14,z);b.castShadow=true;scene.add(b);}}
+
+  // One combined rose model, instanced thousands of times for a thick rose meadow.
+  function mergeParts(parts){
+    const ps=[],ns=[];
+    for(const source of parts){const g=source.index?source.toNonIndexed():source;const p=g.getAttribute('position'),n=g.getAttribute('normal');for(let i=0;i<p.count;i++){ps.push(p.getX(i),p.getY(i),p.getZ(i));ns.push(n.getX(i),n.getY(i),n.getZ(i));}}
+    const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.Float32BufferAttribute(ps,3));out.setAttribute('normal',new THREE.Float32BufferAttribute(ns,3));out.computeBoundingSphere();return out;
+  }
+  function part(geo,pos,rot,scale){geo.applyMatrix4(new THREE.Matrix4().compose(pos,new THREE.Quaternion().setFromEuler(rot),scale));return geo;}
+  function makeRoseGeometry(){
+    const parts=[];
+    parts.push(part(new THREE.CylinderGeometry(.035,.055,.78,6),new THREE.Vector3(0,.39,0),new THREE.Euler(0,0,0),new THREE.Vector3(1,1,1)));
+    for(let i=0;i<2;i++){const a=i*Math.PI+0.4;parts.push(part(new THREE.SphereGeometry(1,7,5),new THREE.Vector3(Math.cos(a)*.14,.32,Math.sin(a)*.14),new THREE.Euler(.35,a,.25),new THREE.Vector3(.18,.045,.31)));}
+    for(let i=0;i<5;i++){const a=i*Math.PI*2/5;parts.push(part(new THREE.SphereGeometry(1,8,6),new THREE.Vector3(Math.cos(a)*.095,.78,Math.sin(a)*.095),new THREE.Euler(.18, -a, .22),new THREE.Vector3(.145,.095,.185)));}
+    parts.push(part(new THREE.SphereGeometry(1,8,6),new THREE.Vector3(0,.82,0),new THREE.Euler(0,0,0),new THREE.Vector3(.105,.09,.105)));
+    return mergeParts(parts);
+  }
+  const roseGeometry=makeRoseGeometry();
+  const roseMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.56,metalness:.015});
+  const MAX_ROSES=15000;
+  const roseMesh=new THREE.InstancedMesh(roseGeometry,roseMaterial,MAX_ROSES);
+  roseMesh.count=0; roseMesh.castShadow=false; roseMesh.receiveShadow=false; roseMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(roseMesh);
+  const dummy=new THREE.Object3D();
+  const roseColors=[0xb90e31,0xd21d42,0xe13b59,0x9d1732,0xe84b68,0xc8244a];
+  let roseCount=0;
+  function addRoseBatch(amount){
+    let added=0,tries=0;
+    while(added<amount && roseCount<MAX_ROSES && tries<amount*18){
+      tries++;
+      const x=(Math.random()-.5)*68;
+      const z=WORLD.minZ+Math.random()*(WORLD.maxZ-WORLD.minZ);
+      if(blockedFlowerSpot(x,z)) continue;
+      const s=.78+Math.random()*.48;
+      dummy.position.set(x,0,z); dummy.rotation.set(0,Math.random()*Math.PI*2,0); dummy.scale.setScalar(s); dummy.updateMatrix();
+      roseMesh.setMatrixAt(roseCount,dummy.matrix);
+      roseMesh.setColorAt(roseCount,new THREE.Color(roseColors[Math.floor(Math.random()*roseColors.length)]));
+      roseCount++; added++;
+    }
+    roseMesh.count=roseCount; roseMesh.instanceMatrix.needsUpdate=true; if(roseMesh.instanceColor) roseMesh.instanceColor.needsUpdate=true;
+    roseCountEl.textContent=`🌹 ${roseCount.toLocaleString()} roses in the field`;
+    return added;
+  }
+  addRoseBatch(6500);
+
+  // Soft grass accents between rose beds.
+  const grassGeo=new THREE.ConeGeometry(.11,1.05,4);
+  const grassMat=mat(0x6da947,.9);
+  const grass=new THREE.InstancedMesh(grassGeo,grassMat,1800); const gd=new THREE.Object3D(); let gi=0;
+  for(let i=0;i<1800;i++){const x=(Math.random()-.5)*68,z=WORLD.minZ+Math.random()*155;if(blockedFlowerSpot(x,z))continue;gd.position.set(x,.48,z);gd.rotation.set(0,Math.random()*Math.PI,Math.random()*.18);gd.scale.setScalar(.55+Math.random()*.7);gd.updateMatrix();grass.setMatrixAt(gi++,gd.matrix);} grass.count=gi; scene.add(grass);
+
+  const colliders=[];
+  function buildCherryTree(x,z,s=1){
+    const g=new THREE.Group();g.position.set(x,0,z);
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.42*s,.62*s,5.0*s,6),mat(0x59352e));trunk.position.y=2.5*s;trunk.castShadow=true;g.add(trunk);
+    const blossomA=mat(0xf18fb0,.72,0,0x5b1c35,.1),blossomB=mat(0xffc1d3,.7,0,0x702642,.12);
+    const clusters=[[0,5.4,0,2.8,1.8,2.7,blossomA],[-1.5,5.1,.8,1.8,1.5,1.9,blossomB],[1.4,5.2,-.8,1.9,1.5,1.9,blossomA],[0,6.4,0,2.0,1.6,2.1,blossomB]];
+    clusters.forEach(([px,py,pz,sx,sy,sz,m])=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),m);o.scale.set(sx*s,sy*s,sz*s);o.position.set(px*s,py*s,pz*s);o.castShadow=true;g.add(o);});
+    scene.add(g);colliders.push({x,z,r:1.0*s});
+  }
+  function buildForestTree(x,z,s=1.1){
+    const g=new THREE.Group();g.position.set(x,0,z);const bark=mat(0x38241f,.92),leaf1=mat(0x1f4d28,.9),leaf2=mat(0x34733b,.88);
+    const t=new THREE.Mesh(new THREE.CylinderGeometry(.52*s,.72*s,6.4*s,6),bark);t.position.y=3.2*s;t.castShadow=true;g.add(t);
+    const c=new THREE.Mesh(new THREE.SphereGeometry(1,7,6),leaf1);c.scale.set(3.25*s,1.5*s,3.2*s);c.position.y=6.7*s;c.castShadow=true;g.add(c);
+    const c2=new THREE.Mesh(new THREE.SphereGeometry(1,7,6),leaf2);c2.scale.set(2.3*s,1.3*s,2.25*s);c2.position.set(.3*s,8*s,0);c2.castShadow=true;g.add(c2);
+    scene.add(g);colliders.push({x,z,r:1.0*s});
+  }
+  [[-12,14,1.05],[12,10,1.15],[-16,-6,1.2],[15,-18,1.05],[-10,-40,1.1],[20,-34,1.2],[-29,-54,1.1],[19,-62,1.1],[-29,-86,1.15],[16,-88,1.12]].forEach(a=>buildCherryTree(...a));
+  [[-22,-104,1.2],[-12,-106,1.1],[12,-105,1.15],[22,-104,1.2],[-26,-116,1.22],[-15,-118,1.1],[15,-118,1.1],[26,-116,1.22],[-24,-130,1.2],[-12,-133,1.15],[0,-135,1.25],[12,-133,1.15],[24,-130,1.2]].forEach(a=>buildForestTree(...a));
+
+  // Floating cherry-blossom petals drifting through the warm evening air.
+  const driftPetals=[];
+  const driftPetalGeo=new THREE.SphereGeometry(.12,6,4);
+  const driftPetalMat=mat(0xffbfd2,.62,.01,0x6b2340,.12);
+  for(let i=0;i<72;i++){
+    const p=new THREE.Mesh(driftPetalGeo,driftPetalMat);
+    p.scale.set(.55,.12,1.25);
+    p.position.set((Math.random()-.5)*66,.8+Math.random()*4,WORLD.minZ+Math.random()*155);
+    p.rotation.set(Math.random()*.7,Math.random()*Math.PI,Math.random()*.7);
+    scene.add(p);
+    driftPetals.push({mesh:p,dx:(Math.random()-.5)*.65,dz:(Math.random()-.5)*.5,baseY:p.position.y,phase:Math.random()*Math.PI*2,spin:(Math.random()-.5)*1.4});
+  }
+
+  // Oversized spider lily beside the lake-side path.
+  function buildSpiderLily(x,z,s=1){
+    const g=new THREE.Group();g.position.set(x,0,z);const green=mat(0x377b36,.8),red=mat(0xff2548,.42,.04,0x9b0a25,.28),tip=mat(0xff9aae,.4,.02,0xff4669,.3),gold=mat(0xffd778,.35,.05,0xffb000,.35);
+    const stem=new THREE.Mesh(new THREE.CylinderGeometry(.09*s,.15*s,2.7*s,6),green);stem.position.y=1.35*s;g.add(stem);
+    for(let i=0;i<6;i++){const a=i*Math.PI/3;const leaf=new THREE.Mesh(new THREE.BoxGeometry(.22*s,.09*s,1.3*s),green);leaf.position.set(Math.cos(a)*.58*s,.13*s,Math.sin(a)*.58*s);leaf.rotation.y=-a;g.add(leaf);}
+    for(let i=0;i<12;i++){const a=i*Math.PI/6;const petal=new THREE.Mesh(new THREE.BoxGeometry(.15*s,.12*s,1.55*s),red);petal.position.set(Math.sin(a)*.1*s,2.65*s,Math.cos(a)*.72*s);petal.rotation.set(-.12,a,0);petal.castShadow=true;g.add(petal);const filament=new THREE.Mesh(new THREE.CylinderGeometry(.025*s,.035*s,1.2*s,5),tip);filament.position.set(Math.sin(a)*.12*s,3.18*s,Math.cos(a)*1.55*s);filament.rotation.x=-.7;filament.rotation.z=Math.sin(a)*.2;g.add(filament);const anther=new THREE.Mesh(new THREE.SphereGeometry(.09*s,7,5),gold);anther.position.set(Math.sin(a)*.2*s,3.72*s,Math.cos(a)*2*s);g.add(anther);}
+    if(s>2){const light=new THREE.PointLight(0xff6383,1.4,15);light.position.y=4.4*s;g.add(light);}scene.add(g);colliders.push({x,z,r:1.4*s});return g;
+  }
+  buildSpiderLily(13.5,-48,2.55);buildSpiderLily(-11,-24,.9);buildSpiderLily(15,-72,1);buildSpiderLily(-8,-94,.88);
+
+  // Glowing petal collectibles placed beside the walking trail.
+  const petalSpots=[[-7,15],[2,7],[-7,-2],[3,-10],[9,-21],[1,-30],[-7,-39],[-8,-49],[1,-57],[9,-65],[13,-74],[5,-82],[-2,-91],[-7,-101],[5,-109],[7,-117],[3,-122],[-4,-116]];
+  const collectibles=[];
+  const petalMat= new THREE.MeshStandardMaterial({color:0xfff0a5,emissive:0xffc94f,emissiveIntensity:1.8,roughness:.25,metalness:.08});
+  const ringMat=new THREE.MeshBasicMaterial({color:0xffe59b,transparent:true,opacity:.68,side:THREE.DoubleSide});
+  petalSpots.forEach(([x,z],i)=>{const group=new THREE.Group();group.position.set(x,.65,z);const p=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),petalMat);p.scale.set(.7,.35,1.35);p.rotation.z=.55;group.add(p);const ring=new THREE.Mesh(new THREE.TorusGeometry(.42,.035,6,18),ringMat);ring.rotation.x=Math.PI/2;group.add(ring);scene.add(group);collectibles.push({group,x,z,phase:i*.7,collected:false});});
+  petalTotalEl.textContent=collectibles.length;
+
+  // Golden Heartlight ring at the destination.
+  const goalRing=new THREE.Mesh(new THREE.RingGeometry(2.6,3.6,32),new THREE.MeshBasicMaterial({color:0xffe29a,side:THREE.DoubleSide,transparent:true,opacity:.78}));goalRing.rotation.x=-Math.PI/2;goalRing.position.set(0,.14,-124);scene.add(goalRing);
+  const goalLamp=new THREE.PointLight(0xffe09e,2.0,25);goalLamp.position.set(0,5.5,-124);scene.add(goalLamp);
+  const goalPillarMat=mat(0xffd18e,.4,.05,0xffae55,.45);
+  for(let side of [-1,1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,3.3,8),goalPillarMat);p.position.set(side*3.7,1.65,-124);scene.add(p);const orb=new THREE.Mesh(new THREE.SphereGeometry(.28,10,8),petalMat);orb.position.set(side*3.7,3.45,-124);scene.add(orb);}
+
+  // Garden boundary hedge.
+  const hedgeMat=mat(0x3b6e35,.92);
+  for(let z=WORLD.minZ-2;z<=WORLD.maxZ+2;z+=4){for(const x of [WORLD.minX-2.2,WORLD.maxX+2.2]){const h=new THREE.Mesh(boxGeo,hedgeMat);h.scale.set(2.5,2.5+Math.abs(Math.sin(z))*1.2,4.1);h.position.set(x,1.2,z);h.castShadow=true;scene.add(h);}}
+  for(let x=WORLD.minX-2;x<=WORLD.maxX+2;x+=4){const h=new THREE.Mesh(boxGeo,hedgeMat);h.scale.set(4.1,2.6,2.5);h.position.set(x,1.2,WORLD.maxZ+2.2);scene.add(h);}
+
+  // Character helpers.
+  function addMesh(parent,geo,material,pos,scale,rot){const m=new THREE.Mesh(geo,material);m.position.set(...pos);m.scale.set(...scale);if(rot)m.rotation.set(...rot);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+  const kitten=new THREE.Group();
+  const fur=mat(0xf0d9c4,.88),furLight=mat(0xffecdc,.9),pink=mat(0xe98c9d,.6),dark=mat(0x342832,.45),eye=mat(0x30232d,.25),white=mat(0xffffff,.4);
+  addMesh(kitten,new THREE.SphereGeometry(1,12,9),fur,[0,.66,0],[.52,.43,.75]);
+  const head=new THREE.Group();head.position.set(0,1.23,-.35);kitten.add(head);
+  addMesh(head,new THREE.SphereGeometry(1,14,10),furLight,[0,0,0],[.48,.43,.43]);
+  for(const side of [-1,1]){const ear=addMesh(head,new THREE.ConeGeometry(.19,.42,5),fur,[side*.3,.38,-.02],[1,1,1],[0,0,side*.22]);const inner=addMesh(head,new THREE.ConeGeometry(.095,.25,5),pink,[side*.3,.39,.055],[1,1,1],[0,0,side*.22]);addMesh(head,new THREE.SphereGeometry(.07,8,6),eye,[side*.19,.045,-.39],[.72,1,1]);addMesh(head,new THREE.SphereGeometry(.025,6,4),white,[side*.205,.07,-.435],[1,1,1]);}
+  addMesh(head,new THREE.SphereGeometry(.055,8,6),pink,[0,-.09,-.43],[1,.72,.8]);
+  const tailCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,.62,.6),new THREE.Vector3(.28,.78,.9),new THREE.Vector3(.42,1.05,1.0),new THREE.Vector3(.24,1.17,1.13)]);
+  const tail=new THREE.Mesh(new THREE.TubeGeometry(tailCurve,12,.09,7,false),fur);tail.castShadow=true;kitten.add(tail);
+  for(let i=0;i<4;i++){const x=i<2?-.28:.28,z=i%2===0?-.4:.4;addMesh(kitten,new THREE.CylinderGeometry(.09,.11,.42,7),fur,[x,.22,z],[1,1,1]);}
+  scene.add(kitten);kitten.position.set(0,0,21);
+
+  const chick=new THREE.Group();const yellow=mat(0xffd85e,.72),yellowLight=mat(0xffe98d,.7),beakMat=mat(0xff953e,.5),legMat=mat(0xd97735,.68);
+  addMesh(chick,new THREE.SphereGeometry(1,12,9),yellow,[0,.53,0],[.42,.46,.48]);
+  addMesh(chick,new THREE.SphereGeometry(1,12,9),yellowLight,[0,.92,-.1],[.36,.35,.35]);
+  addMesh(chick,new THREE.ConeGeometry(.12,.24,5),beakMat,[0,.84,-.43],[1,1,1],[Math.PI/2,0,0]);
+  for(const side of [-1,1]){addMesh(chick,new THREE.SphereGeometry(.045,7,5),dark,[side*.14,1.0,-.405],[1,1,1]);const wing=addMesh(chick,new THREE.SphereGeometry(1,8,6),yellow,[side*.36,.63,.02],[.18,.22,.3]);wing.rotation.z=side*.25;addMesh(chick,new THREE.CylinderGeometry(.035,.045,.24,5),legMat,[side*.14,.13,0],[1,1,1]);}
+  scene.add(chick);chick.position.set(5,0,9);
+
+  const keys=Object.create(null);let joy={x:0,y:0,active:false,pointerId:null};
+  window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();keys[k]=true;});
+  window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+  window.addEventListener('blur',()=>{for(const k of Object.keys(keys))keys[k]=false;joy.x=joy.y=0;});
+  const zone=$('joystick-zone'),knob=$('joystick-knob');
+  function moveJoy(e){const r=zone.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=39,len=Math.hypot(dx,dy)||1;if(len>max){dx=dx/len*max;dy=dy/len*max;}joy.x=dx/max;joy.y=dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`;}
+  zone.addEventListener('pointerdown',e=>{e.preventDefault();joy.active=true;joy.pointerId=e.pointerId;zone.setPointerCapture(e.pointerId);moveJoy(e);});
+  zone.addEventListener('pointermove',e=>{if(joy.active&&e.pointerId===joy.pointerId)moveJoy(e);});
+  function endJoy(e){if(!joy.active||e.pointerId!==joy.pointerId)return;joy.active=false;joy.pointerId=null;joy.x=joy.y=0;knob.style.transform='translate(0,0)';}
+  zone.addEventListener('pointerup',endJoy);zone.addEventListener('pointercancel',endJoy);
+
+  let score=0,petals=0,caught=false,started=false,ended=false,elapsed=0,toastTimer=0;
+  let chickTarget=new THREE.Vector3(5,0,8),chickThink=0;
+  const clock=new THREE.Clock();
+  const toast=(message)=>{toastEl.textContent=message;toastEl.classList.add('show');toastTimer=2.1;};
+  const updateHUD=()=>{scoreEl.textContent=score;petalEl.textContent=petals;erathEl.textContent=caught?'Yes — following you!':'No — catch him!';};
+  function isBlocked(x,z){
+    for(const c of colliders){if(Math.hypot(x-c.x,z-c.z)<c.r+.62)return true;}
+    if(isInLake(x,z,.3))return true;
+    return false;
+  }
+  function catchErath(){caught=true;score+=250;updateHUD();toast('Erath has joined Aliyah! Head for the golden clearing.');}
+  function resetGame(){score=0;petals=0;caught=false;ended=false;elapsed=0;window.__allPetalsToast=false;kitten.position.set(0,0,21);kitten.rotation.y=0;chick.position.set(5,0,9);chickTarget.set(5,0,8);chickThink=0;collectibles.forEach(c=>{c.collected=false;c.group.visible=true;});updateHUD();$('end-screen').style.display='none';$('start-screen').style.display='none';started=true;clock.getDelta();}
+  $('start-btn').addEventListener('click',resetGame);$('replay-btn').addEventListener('click',resetGame);
+  $('add-roses').addEventListener('click',()=>{const added=addRoseBatch(500);toast(added?`🌹 ${added} more roses have bloomed!`:'The rose field is at its maximum size.');});
+
+  const clock2=new THREE.Clock();
+  const cameraTarget = new THREE.Vector3();
+  const cameraPosition = new THREE.Vector3();
+  let animationFrame = 0;
+  function animate(){
+    animationFrame=requestAnimationFrame(animate);
+    // Don't spend GPU time in a background tab, and reset the clock on return.
+    if(document.hidden){clock2.getDelta();return;}
+    const dt=Math.min(clock2.getDelta(),.04);const time=clock2.elapsedTime;
+    if(started&&!ended){elapsed+=dt;
+      let mx=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0)+joy.x;
+      let mz=(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0)+joy.y;
+      const mag=Math.hypot(mx,mz);if(mag>1){mx/=mag;mz/=mag;}
+      const speed=7.1;const oldX=kitten.position.x,oldZ=kitten.position.z;
+      const nx=THREE.MathUtils.clamp(oldX+mx*speed*dt,WORLD.minX+1,WORLD.maxX-1),nz=THREE.MathUtils.clamp(oldZ+mz*speed*dt,WORLD.minZ+1,WORLD.maxZ-1);
+      if(!isBlocked(nx,nz)){kitten.position.x=nx;kitten.position.z=nz;}else{if(!isBlocked(nx,oldZ))kitten.position.x=nx;if(!isBlocked(kitten.position.x,nz))kitten.position.z=nz;}
+      if(Math.abs(mx)+Math.abs(mz)>.05){kitten.rotation.y=Math.atan2(-mx,-mz);tail.rotation.y=Math.sin(time*7)*.23;}
+      kitten.position.y=Math.abs(Math.sin(time*11))*.045*(Math.abs(mx)+Math.abs(mz)>.1?1:0);
+      // Erath wanders, then scoots away when Aliyah approaches.
+      if(!caught){chickThink-=dt;const dist=Math.hypot(chick.position.x-kitten.position.x,chick.position.z-kitten.position.z);
+        if(dist<8.5){const dx=chick.position.x-kitten.position.x,dz=chick.position.z-kitten.position.z,l=Math.hypot(dx,dz)||1;chickTarget.set(THREE.MathUtils.clamp(chick.position.x+dx/l*7,-29,29),0,THREE.MathUtils.clamp(chick.position.z+dz/l*7,-132,20));chickThink=.65;}
+        else if(chickThink<=0){chickTarget.set(THREE.MathUtils.clamp(chick.position.x+(Math.random()-.5)*12,-29,29),0,THREE.MathUtils.clamp(chick.position.z+(Math.random()-.5)*12,-132,20));chickThink=2.4+Math.random()*2.5;}
+        const dx=chickTarget.x-chick.position.x,dz=chickTarget.z-chick.position.z,ll=Math.hypot(dx,dz);if(ll>.15){chick.position.x+=dx/ll*2.7*dt;chick.position.z+=dz/ll*2.7*dt;chick.rotation.y=Math.atan2(-dx,-dz);}
+        if(dist<1.55)catchErath();
+      }else{const followX=kitten.position.x+1.2,followZ=kitten.position.z+1.15;chick.position.x+=(followX-chick.position.x)*Math.min(1,dt*4);chick.position.z+=(followZ-chick.position.z)*Math.min(1,dt*4);chick.rotation.y=kitten.rotation.y;}
+      chick.position.y=.04+Math.abs(Math.sin(time*7))*.08;
+      collectibles.forEach(c=>{if(c.collected)return;c.group.position.y=.67+Math.sin(time*2.4+c.phase)*.13;c.group.rotation.y=time*.65;if(Math.hypot(c.x-kitten.position.x,c.z-kitten.position.z)<1.35){c.collected=true;c.group.visible=false;petals++;score+=100;updateHUD();toast('A glowing petal collected! +100');}});
+      if(petals===collectibles.length&&!window.__allPetalsToast){window.__allPetalsToast=true;toast('All glowing petals found!');}
+      goalRing.rotation.z=Math.sin(time*.5)*.08;goalRing.material.opacity=.6+Math.sin(time*2)*.15;
+      if(Math.hypot(kitten.position.x-GOAL.x,kitten.position.z-GOAL.z)<4.0 && petals===collectibles.length && caught){score+=Math.max(0,Math.floor(500-elapsed*2));updateHUD();ended=true;$('final-score').textContent=score;$('end-summary').textContent=`Aliyah and Erath reached the clearing together with all ${petals} glowing petals. The rose garden is full of heartlight!`;$('end-screen').style.display='flex';}
+      cameraTarget.set(kitten.position.x*.42,0,kitten.position.z+10.5);
+      cameraPosition.set(kitten.position.x*.62,10.8,kitten.position.z+15.5);
+      camera.position.lerp(cameraPosition,1-Math.pow(.001,dt));camera.lookAt(cameraTarget);
+    }else{camera.position.lerp(new THREE.Vector3(0,15,35),.012);camera.lookAt(0,0,4);}
+    if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toastEl.classList.remove('show');}
+    for(const p of driftPetals){
+      p.mesh.position.x+=p.dx*dt; p.mesh.position.z+=p.dz*dt;
+      p.mesh.position.y=p.baseY+Math.sin(time*1.45+p.phase)*.42;
+      p.mesh.rotation.y+=p.spin*dt; p.mesh.rotation.z+=.24*dt;
+      if(p.mesh.position.x>34)p.mesh.position.x=-34; if(p.mesh.position.x< -34)p.mesh.position.x=34;
+      if(p.mesh.position.z>27)p.mesh.position.z=WORLD.minZ; if(p.mesh.position.z<WORLD.minZ-1)p.mesh.position.z=27;
+    }
+    water.material.opacity=.78+Math.sin(time*1.3)*.035;
+    renderer.render(scene,camera);
+  }
+  camera.position.set(0,15,35);camera.lookAt(0,0,4);
+  animate();
+  window.addEventListener('resize',()=>{
+    camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth,innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1,pixelRatioCap));
+  });
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)clock2.getDelta();});
+  window.addEventListener('pagehide',()=>{cancelAnimationFrame(animationFrame);});
+  updateHUD();
+})();
+</script>
+</body>
+</html>
